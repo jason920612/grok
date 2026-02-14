@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Grok 聊天</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- 手機版遮罩（點擊關閉側欄） -->
+    <div class="sidebar-overlay hidden" id="sidebarOverlay" aria-hidden="true"></div>
+
+    <!-- 左側：對話歷史 -->
+    <aside class="sidebar sidebar-left" id="sidebarLeft">
+      <div class="sidebar-header">
+        <h1 class="logo">Grok</h1>
+        <button type="button" class="btn btn-new" id="btnNewChat" title="新對話">+ 新對話</button>
+      </div>
+      <nav class="conversation-list" id="conversationList"></nav>
+    </aside>
+
+    <!-- 中間：聊天區 -->
+    <main class="chat-main">
+      <header class="mobile-toolbar" id="mobileToolbar">
+        <button type="button" class="mobile-toolbar-btn" id="btnMenu" title="對話列表">≡</button>
+        <span class="mobile-toolbar-title" id="mobileToolbarTitle">Grok</span>
+        <button type="button" class="mobile-toolbar-btn" id="btnSettings" title="設定">⚙</button>
+      </header>
+      <div class="chat-messages" id="chatMessages">
+        <div class="welcome" id="welcome">
+          <p>選一個對話或開始新對話。</p>
+          <p class="hint">支援連續對話、網路搜尋與程式執行。可點 📎 附加圖片（jpg/png）或檔案（txt、pdf 等）。</p>
+        </div>
+      </div>
+      <div class="chat-attachments" id="chatAttachments"></div>
+      <div class="chat-input-wrap">
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,.txt,.pdf,.csv,.json,.md" multiple hidden />
+        <button type="button" class="btn btn-attach" id="btnAttach" title="附加圖片或檔案">📎</button>
+        <button type="button" class="btn btn-voice" id="btnVoice" title="語音對話">🎤</button>
+        <textarea
+          class="chat-input"
+          id="chatInput"
+          placeholder="輸入訊息… 可附加圖片或檔案"
+          rows="1"
+        ></textarea>
+        <button type="button" class="btn btn-send" id="btnSend" title="傳送">傳送</button>
+      </div>
+    </main>
+
+    <!-- 語音面板（浮動） -->
+    <div class="voice-panel-overlay hidden" id="voicePanelOverlay">
+      <div class="voice-panel" id="voicePanel">
+        <div class="voice-panel-header">
+          <h3>語音對話 (Grok Voice)</h3>
+          <button type="button" class="voice-panel-close" id="voicePanelClose" title="關閉">×</button>
+        </div>
+        <div class="voice-panel-body">
+          <div class="voice-status" id="voiceStatus">未連線</div>
+          <div class="voice-controls">
+            <button type="button" class="btn btn-voice-connect" id="voiceConnect">連線</button>
+            <button type="button" class="btn btn-voice-mic disabled" id="voiceMic" title="開始說話" disabled>🎤 麥克風</button>
+            <label class="voice-setting">
+              <span>語音</span>
+              <select id="voiceSelect">
+                <option value="Ara">Ara（女・溫和）</option>
+                <option value="Rex">Rex（男・專業）</option>
+                <option value="Sal">Sal（中性）</option>
+                <option value="Eve">Eve（女・活潑）</option>
+                <option value="Leo">Leo（男・沉穩）</option>
+              </select>
+            </label>
+          </div>
+          <div class="voice-transcript-label">逐字稿</div>
+          <div class="voice-transcript" id="voiceTranscript"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右側：設定 -->
+    <aside class="sidebar sidebar-right" id="sidebarRight">
+      <div class="sidebar-header">
+        <h2>設定</h2>
+      </div>
+      <div class="settings">
+        <label class="setting-group">
+          <span>背景顏色</span>
+          <input type="color" id="settingBg" value="#1a1b26" />
+          <input type="text" id="settingBgText" value="#1a1b26" class="color-text" />
+        </label>
+        <label class="setting-group">
+          <span>側欄顏色</span>
+          <input type="color" id="settingSidebar" value="#16161e" />
+          <input type="text" id="settingSidebarText" value="#16161e" class="color-text" />
+        </label>
+        <label class="setting-group">
+          <span>強調色</span>
+          <input type="color" id="settingAccent" value="#7aa2f7" />
+          <input type="text" id="settingAccentText" value="#7aa2f7" class="color-text" />
+        </label>
+        <label class="setting-group">
+          <span>字體大小</span>
+          <select id="settingFontSize">
+            <option value="14">小 (14px)</option>
+            <option value="15" selected>中 (15px)</option>
+            <option value="16">大 (16px)</option>
+          </select>
+        </label>
+        <label class="setting-group setting-toggle">
+          <span>串流回應</span>
+          <input type="checkbox" id="settingStream" checked />
+        </label>
+        <label class="setting-group">
+          <span>模型</span>
+          <select id="settingModel">
+            <option value="grok-4-1-fast-reasoning" selected>grok-4-1-fast-reasoning</option>
+            <option value="grok-3-fast">grok-3-fast</option>
+          </select>
+        </label>
+        <label class="setting-group setting-system-prompt">
+          <span>系統提示詞</span>
+          <textarea id="settingSystemPrompt" rows="8" placeholder="選填，僅在新對話時套用"></textarea>
+        </label>
+      </div>
+    </aside>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
